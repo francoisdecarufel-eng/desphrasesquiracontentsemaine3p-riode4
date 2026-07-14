@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Des phrases qui racontent - Aventure Animale</title>
+
+    <!-- Tailwind CSS pour le style (rapide, responsive et esthétique) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuration de Tailwind pour notre thème "Nature/Animaux" -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        foret: '#2d6a4f',
+                        feuille: '#40916c',
+                        terre: '#9c6644',
+                        ciel: '#caf0f8',
+                        soleil: '#ffb703',
+                    },
+                    fontFamily: {
+                        sans: ['"Quicksand"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Import de la police Quicksand -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- React et ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel pour compiler le JSX dans le navigateur -->
+    <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Configuration Babel OBLIGATOIRE -->
+    <script>
+        Babel.registerPreset('react-classic', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
+
+    <!-- Support tactile pour le glisser-déposer (TNI, iPad, Tablettes) -->
+    <link rel="stylesheet" href="https://unpkg.com/mobile-drag-drop/default.css">
+    <script src="https://unpkg.com/mobile-drag-drop/index.min.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            MobileDragDrop.polyfill({
+                holdToDrag: 100 // Déclenchement rapide pour les enfants sur tablette
+            });
+            window.addEventListener('touchmove', function() {}, {passive: false});
+        });
+    </script>
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#dcfce7 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        .bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            50% { transform: translateX(4px); }
+            75% { transform: translateX(-4px); }
+        }
+
+        /* Personnalisation de la barre de défilement pour les zones d'étiquettes si nécessaire */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-soleil selection:text-slate-950">
+
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react-classic">
+        const { useState, useEffect } = React;
+
+        // Bouton réutilisable au design moderne et enfantin
+        const Button = ({ onClick, children, variant = 'primary', className = '', disabled = false }) => {
+            const baseStyle = "font-extrabold rounded-2xl px-5 py-3 text-base md:text-lg transition-all duration-200 transform hover:scale-[1.03] active:scale-95 shadow-md flex items-center justify-center gap-2";
+            const variants = {
+                primary: "bg-feuille text-white hover:bg-foret disabled:bg-gray-400",
+                secondary: "bg-soleil text-slate-800 hover:bg-amber-400 disabled:bg-gray-300",
+                outline: "border-3 border-feuille text-feuille hover:bg-green-50 bg-white",
+                danger: "bg-red-500 text-white hover:bg-red-600",
+            };
+            return (
+                <button 
+                    onClick={onClick} 
+                    disabled={disabled}
+                    className={`${baseStyle} ${variants[variant]} ${className} ${disabled ? 'opacity-50 cursor-not-allowed hover:scale-100' : 'cursor-pointer'}`}
+                >
+                    {children}
+                </button>
+            );
+        };
+
+        // Badge d'identification des constituants
+        const GrammerBadge = ({ type, children }) => {
+            const colors = {
+                sujet: "bg-blue-100 text-blue-900 border-blue-400",
+                predicat: "bg-red-100 text-red-900 border-red-400",
+                complement: "bg-green-100 text-green-900 border-green-400",
+                adjectif: "bg-purple-100 text-purple-900 border-purple-400",
+                custom: "bg-amber-100 text-amber-900 border-amber-400"
+            };
+            return (
+                <span className={`inline-block px-3 py-1 rounded-xl border-2 font-extrabold text-sm mx-1 ${colors[type] || 'bg-gray-100'}`}>
+                    {children}
+                </span>
+            );
+        };
+
+        const Tab1Theory = () => {
+            const [showMagic, setShowMagic] = useState(false);
+
+            return (
+                <div className="space-y-6 bounce-in p-4 md:p-8 bg-white rounded-3xl shadow-xl border-4 border-feuille max-w-4xl mx-auto">
+                    <div className="text-center">
+                        <span className="text-4xl">🦊</span>
+                        <h2 className="text-2xl md:text-3xl font-black text-foret mt-2 mb-4">Le secret des phrases magiques 🌲</h2>
+                        <p className="text-lg text-gray-600 leading-relaxed max-w-2xl mx-auto">
+                            Une phrase de base, c'est utile. Mais une phrase <strong className="text-feuille">enrichie</strong>, c'est comme un dessin en couleur qui prend vie dans la tête de ton lecteur !
+                        </p>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-4 bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100">
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-200 hover:shadow-md transition-shadow">
+                            <h3 className="font-extrabold text-lg mb-2 text-blue-800 flex justify-between items-center">
+                                <span>Le Sujet</span> <span className="text-xl">🦉</span>
+                            </h3>
+                            <p className="text-sm font-bold text-gray-500 mb-2">Qui fait l'action ? De qui parle-t-on ?</p>
+                            <p className="text-gray-700 text-sm">C'est le personnage ou l'élément principal.</p>
+                        </div>
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border-2 border-red-200 hover:shadow-md transition-shadow">
+                            <h3 className="font-extrabold text-lg mb-2 text-red-800 flex justify-between items-center">
+                                <span>Le Prédicat</span> <span className="text-xl">🏃‍♂️</span>
+                            </h3>
+                            <p className="text-sm font-bold text-gray-500 mb-2">Que fait le sujet ? Qu'en dit-on ?</p>
+                            <p className="text-gray-700 text-sm">Il contient l'action principale (le verbe conjugué).</p>
+                        </div>
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border-2 border-green-200 hover:shadow-md transition-shadow">
+                            <h3 className="font-extrabold text-lg mb-2 text-green-800 flex justify-between items-center">
+                                <span>Le Complément</span> <span className="text-xl">📍🕒</span>
+                            </h3>
+                            <p className="text-sm font-bold text-gray-500 mb-2">Où ? Quand ? Comment ? Pourquoi ?</p>
+                            <p className="text-gray-700 text-sm">Il donne des détails. On peut le déplacer ou l'effacer.</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-amber-50 p-6 rounded-2xl border-2 border-soleil/50 text-center">
+                        <h3 className="text-xl font-extrabold mb-3 text-slate-800 flex justify-center items-center gap-2">
+                            <span>🪄</span> La magie de l'enrichissement
+                        </h3>
+                        
+                        <div className="mb-4 p-4 bg-white rounded-xl shadow-sm inline-block">
+                            <p className="text-gray-400 font-extrabold text-xs uppercase tracking-wider mb-2">Phrase simple de base :</p>
+                            <p className="text-xl md:text-2xl font-extrabold text-slate-700">
+                                <span className="text-blue-600">Le renard</span> <span className="text-red-600">court.</span>
+                            </p>
+                        </div>
+
+                        <div>
+                            {!showMagic ? (
+                                <Button onClick={() => setShowMagic(true)} variant="secondary" className="mx-auto animate-pulse">
+                                    Utiliser la baguette magique des mots ! ✨
+                                </Button>
+                            ) : (
+                                <div className="p-4 bg-white rounded-xl shadow-sm inline-block bounce-in max-w-full">
+                                    <p className="text-feuille font-extrabold text-xs uppercase tracking-wider mb-2">Phrase magnifiquement enrichie :</p>
+                                    <p className="text-lg md:text-2xl leading-relaxed font-bold text-slate-800">
+                                        <span className="bg-blue-50 px-2 py-1 rounded border border-blue-200">Le <span className="text-purple-600">petit</span> renard <span className="text-purple-600">roux</span></span> 
+                                        {' '}
+                                        <span className="bg-red-50 px-2 py-1 rounded border border-red-200">court <span className="text-amber-600">rapidement</span></span>
+                                        {' '}
+                                        <span className="bg-green-50 px-2 py-1 rounded border border-green-200">dans la forêt sombre</span>
+                                        {' '}
+                                        <span className="bg-green-50 px-2 py-1 rounded border border-green-200">au coucher du soleil</span>.
+                                    </p>
+                                    <p className="mt-4 text-sm md:text-base text-gray-600 max-w-xl mx-auto leading-relaxed">
+                                        As-tu vu ? On a ajouté des <strong>adjectifs</strong> pour peindre le renard, précisé <strong>comment</strong> il court, et utilisé des compléments pour indiquer <strong>où</strong> et <strong>quand</strong> la scène se passe !
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Tab2GuidedPractice = ({ updateScore }) => {
+            const [step, setStep] = useState(0);
+            const [draggedToken, setDraggedToken] = useState(null);
+            const [dragOverZone, setDragOverZone] = useState(null);
+
+            // Structure de la phrase
+            const [placedWords, setPlacedWords] = useState({
+                debut: [],
+                milieu: [],
+                fin: []
+            });
+
+            const [customText, setCustomText] = useState("");
+            const [customOptions, setCustomOptions] = useState([]);
+            const [feedback, setFeedback] = useState(null);
+
+            const exercises = [
+                {
+                    base: { sujet: "L'ours", predicat: "mange", points: "." },
+                    consigne: "Enrichis cette phrase ! Glisse des adjectifs au milieu (près de l'ours) et un complément au début ou à la fin.",
+                    options: [
+                        { id: 'ex1_opt1', text: 'gros', type: 'adjectif' },
+                        { id: 'ex1_opt2', text: 'brun', type: 'adjectif' },
+                        { id: 'ex1_opt3', text: 'dans la forêt tranquille', type: 'complement' },
+                        { id: 'ex1_opt4', text: 'pendant l\'automne', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "La chouette", predicat: "chasse", points: "." },
+                    consigne: "Rends cette scène captivante ! Dépose des étiquettes pour dire comment, où ou quand elle chasse.",
+                    options: [
+                        { id: 'ex2_opt1', text: 'silencieuse', type: 'adjectif' },
+                        { id: 'ex2_opt2', text: 'pendant la nuit', type: 'complement' },
+                        { id: 'ex2_opt3', text: 'habilement', type: 'adjectif' },
+                        { id: 'ex2_opt4', text: 'dans la grange abandonnée', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Le loup", predicat: "hurle", points: "." },
+                    consigne: "Ajoute des détails ! Où le loup se trouve-t-il ? Est-il seul ?",
+                    options: [
+                        { id: 'ex3_opt1', text: 'gris', type: 'adjectif' },
+                        { id: 'ex3_opt2', text: 'solitaire', type: 'adjectif' },
+                        { id: 'ex3_opt3', text: 'sur la colline', type: 'complement' },
+                        { id: 'ex3_opt4', text: 'à la pleine lune', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Les grenouilles", predicat: "sautent", points: "." },
+                    consigne: "Ces grenouilles sont joueuses ! Ajoute des précisions sur leur couleur et l'endroit.",
+                    options: [
+                        { id: 'ex4_opt1', text: 'vertes', type: 'adjectif' },
+                        { id: 'ex4_opt2', text: 'petites', type: 'adjectif' },
+                        { id: 'ex4_opt3', text: 'dans la mare', type: 'complement' },
+                        { id: 'ex4_opt4', text: 'au printemps', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "L'écureuil", predicat: "cache", points: "." },
+                    consigne: "Prépare l'hiver avec lui ! Glisse un détail sur quand ou où il se cache.",
+                    options: [
+                        { id: 'ex5_opt1', text: 'roux', type: 'adjectif' },
+                        { id: 'ex5_opt2', text: 'agile', type: 'adjectif' },
+                        { id: 'ex5_opt3', text: 'sous la terre', type: 'complement' },
+                        { id: 'ex5_opt4', text: 'avant l\'hiver', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Le cerf", predicat: "court", points: "." },
+                    consigne: "Comment est ce cerf ? Ajoute tes étiquettes pour enrichir l'image dans ta tête.",
+                    options: [
+                        { id: 'ex6_opt1', text: 'majestueux', type: 'adjectif' },
+                        { id: 'ex6_opt2', text: 'grand', type: 'adjectif' },
+                        { id: 'ex6_opt3', text: 'dans la clairière', type: 'complement' },
+                        { id: 'ex6_opt4', text: 'ce matin', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "La marmotte", predicat: "dort", points: "." },
+                    consigne: "Chut... elle dort. Ajoute des adjectifs pour la décrire et des compléments pour préciser le temps.",
+                    options: [
+                        { id: 'ex7_opt1', text: 'dodue', type: 'adjectif' },
+                        { id: 'ex7_opt2', text: 'mignonne', type: 'adjectif' },
+                        { id: 'ex7_opt3', text: 'dans son terrier', type: 'complement' },
+                        { id: 'ex7_opt4', text: 'tout l\'hiver', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Le renard", predicat: "observe", points: "." },
+                    consigne: "Où se cache-t-il pour observer ? Enrichis cette phrase.",
+                    options: [
+                        { id: 'ex8_opt1', text: 'rusé', type: 'adjectif' },
+                        { id: 'ex8_opt2', text: 'silencieux', type: 'adjectif' },
+                        { id: 'ex8_opt3', text: 'près du poulailler', type: 'complement' },
+                        { id: 'ex8_opt4', text: 'à l\'aube', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Les castors", predicat: "construisent", points: "." },
+                    consigne: "De grands bâtisseurs ! Complète la phrase pour dire où ils travaillent.",
+                    options: [
+                        { id: 'ex9_opt1', text: 'travailleurs', type: 'adjectif' },
+                        { id: 'ex9_opt2', text: 'infatigables', type: 'adjectif' },
+                        { id: 'ex9_opt3', text: 'sur la rivière', type: 'complement' },
+                        { id: 'ex9_opt4', text: 'avec des branches', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "L'aigle", predicat: "vole", points: "." },
+                    consigne: "Un oiseau magnifique ! Ajoute des étiquettes pour décrire son vol.",
+                    options: [
+                        { id: 'ex10_opt1', text: 'royal', type: 'adjectif' },
+                        { id: 'ex10_opt2', text: 'puissant', type: 'adjectif' },
+                        { id: 'ex10_opt3', text: 'haut dans le ciel', type: 'complement' },
+                        { id: 'ex10_opt4', text: 'au-dessus des montagnes', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "La tortue", predicat: "avance", points: "." },
+                    consigne: "Lentement mais sûrement... Place tes étiquettes pour allonger cette phrase !",
+                    options: [
+                        { id: 'ex11_opt1', text: 'lente', type: 'adjectif' },
+                        { id: 'ex11_opt2', text: 'vieille', type: 'adjectif' },
+                        { id: 'ex11_opt3', text: 'sur le chemin', type: 'complement' },
+                        { id: 'ex11_opt4', text: 'sous le soleil', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Les abeilles", predicat: "butinent", points: "." },
+                    consigne: "Précise quand ou où ces insectes travaillent. N'oublie pas l'adjectif près du nom !",
+                    options: [
+                        { id: 'ex12_opt1', text: 'rayées', type: 'adjectif' },
+                        { id: 'ex12_opt2', text: 'travaillantes', type: 'adjectif' },
+                        { id: 'ex12_opt3', text: 'dans le jardin', type: 'complement' },
+                        { id: 'ex12_opt4', text: 'toute la journée', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Le hérisson", predicat: "se roule", points: "." },
+                    consigne: "Pourquoi se met-il en boule ? Glisse un complément pour expliquer l'action.",
+                    options: [
+                        { id: 'ex13_opt1', text: 'piquant', type: 'adjectif' },
+                        { id: 'ex13_opt2', text: 'peureux', type: 'adjectif' },
+                        { id: 'ex13_opt3', text: 'dans l\'herbe', type: 'complement' },
+                        { id: 'ex13_opt4', text: 'pour se protéger', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Le dauphin", predicat: "saute", points: "." },
+                    consigne: "On part dans l'océan ! Ajoute des précisions sur ce bel animal marin.",
+                    options: [
+                        { id: 'ex14_opt1', text: 'bleu', type: 'adjectif' },
+                        { id: 'ex14_opt2', text: 'joyeux', type: 'adjectif' },
+                        { id: 'ex14_opt3', text: 'hors de l\'eau', type: 'complement' },
+                        { id: 'ex14_opt4', text: 'près du bateau', type: 'complement' }
+                    ]
+                },
+                {
+                    base: { sujet: "Les pingouins", predicat: "glissent", points: "." },
+                    consigne: "Dernière phrase ! Rends cette scène froide très amusante avec tes étiquettes.",
+                    options: [
+                        { id: 'ex15_opt1', text: 'rigolos', type: 'adjectif' },
+                        { id: 'ex15_opt2', text: 'maladroits', type: 'adjectif' },
+                        { id: 'ex15_opt3', text: 'sur la banquise', type: 'complement' },
+                        { id: 'ex15_opt4', text: 'en Antarctique', type: 'complement' }
+                    ]
+                }
+            ];
+
+            const currentEx = exercises[step];
+
+            // Liste de toutes les options disponibles
+            const availableOptions = [
+                ...currentEx.options,
+                ...customOptions.filter(opt => opt.exerciseIndex === step)
+            ];
+
+            const isPlaced = (optionId) => {
+                return (
+                    placedWords.debut.some(w => w.id === optionId) ||
+                    placedWords.milieu.some(w => w.id === optionId) ||
+                    placedWords.fin.some(w => w.id === optionId)
+                );
+            };
+
+            const handleDragStart = (e, token, sourceZone) => {
+                setDraggedToken({ token, sourceZone });
+                if (e.dataTransfer) {
+                    e.dataTransfer.setData('text/plain', token.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                }
+                setFeedback(null);
+            };
+
+            const handleDragOver = (e, zoneName) => {
+                e.preventDefault();
+                if (dragOverZone !== zoneName) {
+                    setDragOverZone(zoneName);
+                }
+            };
+
+            const handleDragLeave = (e) => {
+                e.preventDefault();
+                setDragOverZone(null);
+            };
+
+            const handleDrop = (e, targetZone) => {
+                e.preventDefault();
+                setDragOverZone(null);
+
+                if (!draggedToken) return;
+                const { token, sourceZone } = draggedToken;
+
+                if (sourceZone === targetZone) {
+                    setDraggedToken(null);
+                    return;
+                }
+
+                setPlacedWords(prev => {
+                    const newWords = { ...prev };
+                    if (sourceZone && sourceZone !== 'bank') {
+                        newWords[sourceZone] = newWords[sourceZone].filter(w => w.id !== token.id);
+                    }
+                    if (targetZone !== 'bank') {
+                        newWords[targetZone] = [...newWords[targetZone], token];
+                    }
+                    return newWords;
+                });
+                setDraggedToken(null);
+            };
+
+            // Nouvelle fonction pour retirer une étiquette en un clic
+            const handleRemove = (token, sourceZone) => {
+                setPlacedWords(prev => {
+                    const newWords = { ...prev };
+                    newWords[sourceZone] = newWords[sourceZone].filter(w => w.id !== token.id);
+                    return newWords;
+                });
+                setFeedback(null);
+            };
+
+            const handleAddCustomToken = (e) => {
+                e.preventDefault();
+                if (!customText.trim()) return;
+                const newOption = {
+                    id: `custom_${Date.now()}`,
+                    text: customText.trim(),
+                    type: 'custom',
+                    exerciseIndex: step
+                };
+                setCustomOptions(prev => [...prev, newOption]);
+                setCustomText("");
+            };
+
+            const checkAnswer = () => {
+                const { debut, milieu, fin } = placedWords;
+                const totalPlaced = debut.length + milieu.length + fin.length;
+
+                if (totalPlaced === 0) {
+                    setFeedback({ type: 'error', msg: "❌ Ta phrase n'est pas encore enrichie. Glisse au moins une étiquette !" });
+                    return;
+                }
+
+                let scoreGagne = 10;
+                let messages = [];
+
+                const adjsAuMilieu = milieu.filter(w => w.type === 'adjectif');
+                const compAuMilieu = milieu.filter(w => w.type === 'complement');
+
+                if (compAuMilieu.length > 0) {
+                    messages.push("💡 Un complément comme « " + compAuMilieu[0].text + " » coupe un peu la phrase au milieu. Essaye de le placer au début ou à la fin pour que la phrase soit plus fluide !");
+                    scoreGagne = Math.max(2, scoreGagne - 3);
+                }
+
+                const adjsAuDebutOuFin = [...debut, ...fin].filter(w => w.type === 'adjectif');
+                if (adjsAuDebutOuFin.length > 0) {
+                    messages.push("💡 L'adjectif « " + adjsAuDebutOuFin[0].text + " » décrit le sujet. Place-le plutôt dans la case « Au Milieu » (juste après le nom) pour former un beau groupe nominal !");
+                    scoreGagne = Math.max(2, scoreGagne - 3);
+                }
+
+                const aDesMotsCustoms = [...debut, ...milieu, ...fin].some(w => w.type === 'custom');
+
+                if (messages.length > 0) {
+                    setFeedback({ type: 'hint', msg: messages[0] });
+                } else {
+                    let felicitations = "🎉 Magnifique ! Tu as construit une phrase riche et bien structurée !";
+                    if (aDesMotsCustoms) {
+                        felicitations += " Quelle créativité avec tes propres mots ! ⭐";
+                        scoreGagne += 5;
+                    }
+                    setFeedback({ type: 'success', msg: felicitations });
+                    updateScore(scoreGagne);
+
+                    setTimeout(() => {
+                        if (step < exercises.length - 1) {
+                            setStep(step + 1);
+                            setPlacedWords({ debut: [], milieu: [], fin: [] });
+                            setFeedback(null);
+                        } else {
+                            setFeedback({ type: 'success', msg: "🏆 Félicitations ! Tu as terminé toutes les étapes au tableau !" });
+                        }
+                    }, 4000);
+                }
+            };
+
+            const reset = () => {
+                setPlacedWords({ debut: [], milieu: [], fin: [] });
+                setFeedback(null);
+            };
+
+            // Fonction pour générer l'aperçu dynamique de la phrase en temps réel
+            const generateLiveSentence = () => {
+                let debutText = placedWords.debut.map(w => w.text).join(' ');
+                let sujetText = currentEx.base.sujet;
+                
+                // Petite touche magique et professionnelle : 
+                // Si on a des mots au début, on enlève la majuscule du sujet pour que la phrase soit parfaite !
+                if (debutText.length > 0) {
+                    sujetText = sujetText.charAt(0).toLowerCase() + sujetText.slice(1);
+                }
+
+                const parts = [];
+                if (debutText) parts.push(debutText);
+                parts.push(sujetText);
+                placedWords.milieu.forEach(w => parts.push(w.text));
+                parts.push(currentEx.base.predicat);
+                placedWords.fin.forEach(w => parts.push(w.text));
+                
+                let sentence = parts.join(' ');
+                
+                // On s'assure que la toute première lettre de la phrase a une majuscule
+                if (sentence.length > 0) {
+                    sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+                }
+                
+                // On colle la ponctuation finale sans espace
+                return sentence + currentEx.base.points;
+            };
+
+            // Nouveau composant DropZone : Fluide, discret et gérant le passage à la ligne (Livre d'histoire)
+            const DropZone = ({ id, items }) => {
+                const isOver = dragOverZone === id;
+
+                return (
+                    <div 
+                        onDragOver={(e) => handleDragOver(e, id)}
+                        onDragLeave={handleDragLeave}
+                        onDrop={(e) => handleDrop(e, id)}
+                        className={`flex flex-wrap items-center gap-2 rounded-xl transition-all duration-200 min-h-[44px] ${
+                            isOver 
+                            ? 'bg-emerald-100 p-2 border-2 border-emerald-400 border-dashed scale-105 min-w-[80px]' 
+                            : items.length === 0 
+                                ? 'px-3 py-2 min-w-[40px] border-2 border-slate-300 border-dashed hover:border-slate-400 hover:bg-slate-100 cursor-pointer text-slate-400 flex justify-center items-center' 
+                                : 'p-1 border-2 border-transparent'
+                        }`}
+                        title="Glisser une étiquette ici"
+                    >
+                        {items.length === 0 && !isOver && (
+                            <span className="text-xl font-bold leading-none">+</span>
+                        )}
+                        
+                        {items.map((w, idx) => (
+                            <div 
+                                key={idx} 
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, w, id)}
+                                className="group relative flex items-center bg-white px-3 py-1.5 rounded-xl text-sm md:text-base font-extrabold shadow-sm border border-slate-200 cursor-grab active:cursor-grabbing hover:-translate-y-0.5 transition-transform whitespace-nowrap"
+                            >
+                                <span className="text-gray-300 mr-1.5">⠿</span>
+                                {w.text}
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); handleRemove(w, id); }}
+                                    className="ml-2 w-5 h-5 bg-slate-100 hover:bg-red-100 text-slate-400 hover:text-red-600 rounded-full flex items-center justify-center text-[10px] transition-colors"
+                                    title="Retirer l'étiquette"
+                                >
+                                    ✖
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                );
+            };
+
+            return (
+                <div className="space-y-6 bounce-in max-w-5xl mx-auto">
+                    <div className="bg-white p-4 md:p-8 rounded-3xl shadow-xl border-4 border-terre">
+                        
+                        <div className="flex justify-between items-center mb-4">
+                            <div>
+                                <h2 className="text-xl md:text-2xl font-black text-terre flex items-center gap-2">
+                                    <span>✍️</span> Au tableau interactif !
+                                </h2>
+                                <p className="text-xs font-bold text-gray-400">Défi {step + 1} sur {exercises.length}</p>
+                            </div>
+                            <Button onClick={reset} variant="secondary" className="!px-3 !py-1.5 text-xs">
+                                🔄 Recommencer
+                            </Button>
+                        </div>
+                        
+                        <div className="bg-amber-50/60 p-4 rounded-2xl border-l-4 border-soleil shadow-sm mb-6">
+                            <p className="text-sm md:text-base font-bold text-amber-900">{currentEx.consigne}</p>
+                        </div>
+
+                        {/* APERÇU EN TEMPS RÉEL (NOUVEAU) */}
+                        <div className="mb-6 p-6 bg-white rounded-3xl border-2 border-foret shadow-md text-center transform transition-all duration-300 flex flex-col items-center justify-center min-h-[120px]">
+                            <span className="text-[10px] font-black text-foret uppercase tracking-widest block mb-3">👁️ Aperçu de ta phrase :</span>
+                            <p className="text-2xl md:text-4xl font-black text-slate-800 leading-tight">
+                                {generateLiveSentence()}
+                            </p>
+                        </div>
+
+                        {/* LA PHRASE FLUIDE (Style livre d'histoire) */}
+                        <div className="bg-slate-50 border-2 border-slate-150 rounded-3xl p-4 md:p-6 mb-8 shadow-inner">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-4">📖 Zone de construction :</span>
+                            
+                            {/* Flex-wrap permet de passer à la ligne naturellement sans casser les mots */}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-4 w-full">
+                                
+                                {/* 1. Début */}
+                                <DropZone id="debut" items={placedWords.debut} />
+                                
+                                {/* Sujet (Fixe - insécable) */}
+                                <div className="bg-blue-50 text-blue-900 px-4 py-2 rounded-xl font-black text-base md:text-lg border-2 border-blue-200 flex flex-col items-center shadow-sm whitespace-nowrap">
+                                    {currentEx.base.sujet}
+                                    <span className="text-[9px] uppercase tracking-wider font-extrabold text-blue-500 mt-0.5">Sujet</span>
+                                </div>
+
+                                {/* 2. Milieu */}
+                                <DropZone id="milieu" items={placedWords.milieu} />
+
+                                {/* Prédicat (Fixe - insécable) */}
+                                <div className="bg-red-50 text-red-900 px-4 py-2 rounded-xl font-black text-base md:text-lg border-2 border-red-200 flex flex-col items-center shadow-sm whitespace-nowrap">
+                                    {currentEx.base.predicat}
+                                    <span className="text-[9px] uppercase tracking-wider font-extrabold text-red-500 mt-0.5">Prédicat</span>
+                                </div>
+
+                                {/* 3. Fin */}
+                                <DropZone id="fin" items={placedWords.fin} />
+
+                                {/* Ponctuation */}
+                                <div className="text-3xl font-black text-slate-800 self-end mb-1">
+                                    {currentEx.base.points}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ZONE BANQUE ET LOGISTIQUE */}
+                        <div 
+                            className={`p-4 rounded-2xl border-2 transition-all duration-200 ${
+                                dragOverZone === 'bank' ? 'bg-red-50 border-red-400 scale-[1.01]' : 'bg-white border-slate-100'
+                            }`}
+                            onDragOver={(e) => handleDragOver(e, 'bank')}
+                            onDragLeave={handleDragLeave}
+                            onDrop={(e) => handleDrop(e, 'bank')}
+                        >
+                            <h3 className="font-extrabold text-sm text-slate-500 mb-3 uppercase tracking-wider flex items-center justify-between">
+                                <span>📦 Banque d'étiquettes à glisser</span>
+                            </h3>
+                            
+                            <div className="flex flex-wrap gap-2.5 min-h-[70px] items-center p-3 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+                                {availableOptions.map(opt => {
+                                    if (isPlaced(opt.id)) return null;
+                                    return (
+                                        <div
+                                            key={opt.id}
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, opt, 'bank')}
+                                            className="px-4 py-2 rounded-xl font-extrabold bg-soleil text-slate-800 border-b-2 border-amber-500 shadow-sm cursor-grab active:cursor-grabbing hover:-translate-y-0.5 hover:shadow transition-all flex items-center gap-1.5 text-sm whitespace-nowrap"
+                                        >
+                                            <span className="text-amber-600/60 text-xs">⠿</span>
+                                            {opt.text}
+                                            {opt.type === 'custom' && <span className="text-[9px] bg-white/60 px-1.5 py-0.5 rounded-full text-amber-800 font-black ml-1">Perso</span>}
+                                        </div>
+                                    );
+                                })}
+                                {availableOptions.filter(opt => !isPlaced(opt.id)).length === 0 && (
+                                    <span className="text-gray-400 italic text-xs text-center w-full">Toutes les étiquettes sont placées dans la phrase !</span>
+                                )}
+                            </div>
+
+                            {/* CRÉATION D'ÉTIQUETTES PERSO */}
+                            <form onSubmit={handleAddCustomToken} className="mt-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100 flex flex-col sm:flex-row items-center gap-3">
+                                <div className="text-center sm:text-left flex-1">
+                                    <h4 className="font-extrabold text-emerald-900 text-sm">✨ Ajoute tes propres mots !</h4>
+                                    <p className="text-xs text-emerald-700">Invente un adjectif ou un complément pour enrichir ta phrase.</p>
+                                </div>
+                                <div className="flex gap-2 w-full sm:w-auto">
+                                    <input
+                                        type="text"
+                                        value={customText}
+                                        onChange={(e) => setCustomText(e.target.value)}
+                                        placeholder="Ex: ce matin, courageux..."
+                                        className="flex-1 sm:w-56 px-3 py-2 rounded-xl border border-emerald-300 focus:outline-none focus:border-emerald-500 font-bold text-sm text-slate-700 shadow-inner"
+                                        maxLength="35"
+                                    />
+                                    <button 
+                                        type="submit"
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl transition-all active:scale-95 shadow-sm flex items-center gap-1.5 text-sm whitespace-nowrap"
+                                    >
+                                        <span>➕</span> Créer
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        {/* VALIDATION */}
+                        <div className="flex flex-col items-center gap-3 mt-6">
+                            <Button onClick={checkAnswer} className="w-full sm:w-auto px-12 py-4 text-xl">
+                                🔍 Valider ma phrase
+                            </Button>
+
+                            {feedback && (
+                                <div className={`p-4 rounded-2xl text-base font-bold flex items-center gap-3 w-full animate-pulse border-2 ${
+                                    feedback.type === 'success' ? 'bg-green-50 text-green-800 border-green-200' :
+                                    feedback.type === 'error' ? 'bg-red-50 text-red-800 border-red-200 shake' :
+                                    'bg-yellow-50 text-yellow-800 border-yellow-200'
+                                }`}>
+                                    <span className="text-2xl">{feedback.type === 'success' ? '🥳' : feedback.type === 'error' ? '❌' : '💡'}</span>
+                                    <span className="text-sm md:text-base">{feedback.msg}</span>
+                                </div>
+                            )}
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const Tab3BuildSentence = ({ updateScore }) => {
+            const allBankSets = [
+                {
+                    theme: "🌲 La forêt boréale",
+                    sujets: [
+                        { id: 's1', text: 'Le castor agile', type: 'sujet' },
+                        { id: 's2', text: 'Une maman ours', type: 'sujet' },
+                        { id: 's3', text: 'Les écureuils roux', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p1', text: 'construit une cabane de bois', type: 'predicat' },
+                        { id: 'p2', text: 'pêche un saumon frais', type: 'predicat' },
+                        { id: 'p3', text: 'grimpent tout en haut des arbres', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c1', text: 'au bord de la rivière claire.', type: 'complement' },
+                        { id: 'c2', text: 'pour préparer la longue nuit.', type: 'complement' },
+                        { id: 'c3', text: 'pendant la fraîche matinée d\'automne.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🦁 La savane africaine",
+                    sujets: [
+                        { id: 's4', text: 'Le lion majestueux', type: 'sujet' },
+                        { id: 's5', text: 'Une girafe gourmande', type: 'sujet' },
+                        { id: 's6', text: 'Les zèbres rayés', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p4', text: 'rugit fièrement', type: 'predicat' },
+                        { id: 'p5', text: 'mange des feuilles épineuses', type: 'predicat' },
+                        { id: 'p6', text: 'galopent sans s\'arrêter', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c4', text: 'sous le soleil de plomb d\'Afrique.', type: 'complement' },
+                        { id: 'c5', text: 'autour du grand point d\'eau.', type: 'complement' },
+                        { id: 'c6', text: 'pour échapper au guépard.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🐠 Le récif corallien",
+                    sujets: [
+                        { id: 's7', text: 'Un petit poisson-clown', type: 'sujet' },
+                        { id: 's8', text: 'La tortue de mer', type: 'sujet' },
+                        { id: 's9', text: 'Les dauphins joueurs', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p7', text: 'se cache dans l\'anémone', type: 'predicat' },
+                        { id: 'p8', text: 'nage avec beaucoup de grâce', type: 'predicat' },
+                        { id: 'p9', text: 'font des pirouettes impressionnantes', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c7', text: 'au fond de l\'océan turquoise.', type: 'complement' },
+                        { id: 'c8', text: 'pendant le coucher de soleil maritime.', type: 'complement' },
+                        { id: 'c9', text: 'pour amuser les plongeurs.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "❄️ Les régions polaires",
+                    sujets: [
+                        { id: 's10', text: 'L\'ours blanc solitaire', type: 'sujet' },
+                        { id: 's11', text: 'Une mignonne otarie', type: 'sujet' },
+                        { id: 's12', text: 'Les petits manchots', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p10', text: 'marche sur la glace', type: 'predicat' },
+                        { id: 'p11', text: 'glisse sur le ventre', type: 'predicat' },
+                        { id: 'p12', text: 'plongent dans l\'eau glacée', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c10', text: 'sous le ciel brillant de l\'Arctique.', type: 'complement' },
+                        { id: 'c11', text: 'avec de grands cris joyeux.', type: 'complement' },
+                        { id: 'c12', text: 'à la recherche de poissons argentés.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🚜 La ferme en fête",
+                    sujets: [
+                        { id: 's13', text: 'Le gros mouton frisé', type: 'sujet' },
+                        { id: 's14', text: 'Un canard bavard', type: 'sujet' },
+                        { id: 's15', text: 'Les poussins jaunes', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p13', text: 'broute de l\'herbe fraîche', type: 'predicat' },
+                        { id: 'p14', text: 'barbote joyeusement', type: 'predicat' },
+                        { id: 'p15', text: 'suivent fidèlement leur maman', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c13', text: 'derrière la grande grange rouge.', type: 'complement' },
+                        { id: 'c14', text: 'dans la mare boueuse.', type: 'complement' },
+                        { id: 'c15', text: 'toute la sainte journée.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🐒 La jungle tropicale",
+                    sujets: [
+                        { id: 's16', text: 'Le singe acrobate', type: 'sujet' },
+                        { id: 's17', text: 'Une panthère noire', type: 'sujet' },
+                        { id: 's18', text: 'Les perroquets multicolores', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p16', text: 'se balance de liane en liane', type: 'predicat' },
+                        { id: 'p17', text: 'chasse en silence', type: 'predicat' },
+                        { id: 'p18', text: 'répètent tous les secrets', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c16', text: 'au sommet de la forêt équatoriale.', type: 'complement' },
+                        { id: 'c17', text: 'durant la nuit mystérieuse.', type: 'complement' },
+                        { id: 'c18', text: 'avec une voix amusante.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🐞 Le jardin secret",
+                    sujets: [
+                        { id: 's19', text: 'Le hérisson piquant', type: 'sujet' },
+                        { id: 's20', text: 'Une abeille courageuse', type: 'sujet' },
+                        { id: 's21', text: 'Les escargots lents', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p19', text: 'cherche des petits insectes', type: 'predicat' },
+                        { id: 'p20', text: 'récolte le doux nectar', type: 'predicat' },
+                        { id: 'p21', text: 'glissent sur les feuilles humides', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c19', text: 'sous les buissons de roses.', type: 'complement' },
+                        { id: 'c20', text: 'au cœur des jolies fleurs printanières.', type: 'complement' },
+                        { id: 'c21', text: 'après la pluie chaude d\'été.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🐪 Le désert chaud",
+                    sujets: [
+                        { id: 's22', text: 'Le fennec aux grandes oreilles', type: 'sujet' },
+                        { id: 's23', text: 'Un chameau robuste', type: 'sujet' },
+                        { id: 's24', text: 'Les scorpions jaunes', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p22', text: 'creuse un tunnel frais', type: 'predicat' },
+                        { id: 'p23', text: 'marche courageusement', type: 'predicat' },
+                        { id: 'p24', text: 'se cachent sous le sable', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c22', text: 'au milieu des dunes géantes.', type: 'complement' },
+                        { id: 'c23', text: 'pendant la tempête de vent chaud.', type: 'complement' },
+                        { id: 'c24', text: 'pour fuir la brûlure du jour.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🏔️ Les hauts sommets",
+                    sujets: [
+                        { id: 's25', text: 'L\'aigle royal', type: 'sujet' },
+                        { id: 's26', text: 'Une marmotte vigilante', type: 'sujet' },
+                        { id: 's27', text: 'Les bouquetins agiles', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p25', text: 'surveille les vallées', type: 'predicat' },
+                        { id: 'p26', text: 'siffle très fort', type: 'predicat' },
+                        { id: 'p27', text: 'escaladent les falaises abruptes', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c25', text: 'depuis son nid perché dans le vide.', type: 'complement' },
+                        { id: 'c26', text: 'pour avertir sa famille du danger.', type: 'complement' },
+                        { id: 'c27', text: 'sans jamais avoir peur de tomber.', type: 'complement' }
+                    ]
+                },
+                {
+                    theme: "🐊 Le marais mystérieux",
+                    sujets: [
+                        { id: 's28', text: 'Le vieux crocodile', type: 'sujet' },
+                        { id: 's29', text: 'Une grenouille sauteuse', type: 'sujet' },
+                        { id: 's30', text: 'Les grands hérons blancs', type: 'sujet' }
+                    ],
+                    predicats: [
+                        { id: 'p28', text: 'sommeille tranquillement', type: 'predicat' },
+                        { id: 'p29', text: 'attrape une mouche au vol', type: 'predicat' },
+                        { id: 'p30', text: 'pêchent avec patience', type: 'predicat' }
+                    ],
+                    complements: [
+                        { id: 'c28', text: 'dans l\'eau verte et tiède.', type: 'complement' },
+                        { id: 'c29', text: 'sur un nénuphar géant.', type: 'complement' },
+                        { id: 'c30', text: 'au lever du jour brumeux.', type: 'complement' }
+                    ]
+                }
+            ];
+
+            const [builtCount, setBuiltCount] = useState(0);
+            const [sentence, setSentence] = useState([null, null, null]);
+            const [feedback, setFeedback] = useState(null);
+            const [showNext, setShowNext] = useState(false);
+
+            const currentSetIndex = Math.min(builtCount, 9);
+            const banks = allBankSets[currentSetIndex];
+
+            const addToSentence = (word, index) => {
+                const newSentence = [...sentence];
+                newSentence[index] = word;
+                setSentence(newSentence);
+                setFeedback(null);
+            };
+
+            const removeFromSentence = (index) => {
+                const newSentence = [...sentence];
+                newSentence[index] = null;
+                setSentence(newSentence);
+                setFeedback(null);
+            };
+
+            const checkSentence = () => {
+                const [s, p, c] = sentence;
+                
+                if (!s || !p) {
+                    setFeedback({ type: 'error', msg: "❌ Une phrase de base correcte a besoin d'au moins un SUJET et un PRÉDICAT." });
+                    return;
+                }
+
+                // Définition de la liste complète des IDs au pluriel pour l'accord grammatical
+                const isPluralSujet = ['s3', 's6', 's9', 's12', 's15', 's18', 's21', 's24', 's27', 's30'].includes(s.id);
+                const isPluralPredicat = ['p3', 'p6', 'p9', 'p12', 'p15', 'p18', 'p21', 'p24', 'p27', 'p30'].includes(p.id);
+
+                if (isPluralSujet !== isPluralPredicat) {
+                    setFeedback({ type: 'error', msg: "💡 Attention à l'accord ! Le verbe dans le prédicat doit s'accorder avec le sujet (singulier ou pluriel)." });
+                    return;
+                }
+
+                if (!c) {
+                    setFeedback({ type: 'hint', msg: "✅ C'est une bonne phrase simple de base ! Mais essaye d'ajouter un complément de phrase pour nous en dire plus !" });
+                    updateScore(5);
+                    setShowNext(true); // L'élève peut continuer s'il le souhaite, ou essayer d'autres combinaisons
+                    return;
+                }
+
+                // Vérifie si les éléments appartiennent à la même ligne logique d'origine
+                const isPerfectLogic = s.id[1] === p.id[1] && p.id[1] === c.id[1];
+
+                setFeedback({ 
+                    type: 'success', 
+                    msg: `🎉 Superbe phrase ! Elle est ${isPerfectLogic ? 'très logique' : 'complètement amusante et loufoque'} ! Bravo ! (Essaye d'autres combinaisons ou clique sur suivant !)` 
+                });
+                updateScore(15);
+                setShowNext(true);
+            };
+
+            const handleNext = () => {
+                if (builtCount < 9) {
+                    setBuiltCount(prev => prev + 1);
+                    setSentence([null, null, null]);
+                    setFeedback(null);
+                    setShowNext(false);
+                } else {
+                    setBuiltCount(10);
+                    setFeedback({ type: 'success', msg: "🏆 Félicitations ! Tu as terminé les 10 thèmes du constructeur de phrases magiques !" });
+                    setShowNext(false);
+                }
+            };
+
+            const renderBank = (words, slotIndex, borderClass, bgClass, title, icon) => (
+                <div className={`p-4 rounded-2xl border-2 ${borderClass} bg-white shadow-sm`}>
+                    <h3 className="font-extrabold text-sm mb-3 flex items-center gap-1.5 text-slate-700 uppercase tracking-wide">
+                        <span>{icon}</span> {title}
+                    </h3>
+                    <div className="flex flex-col gap-2">
+                        {words.map(w => {
+                            if (sentence[slotIndex] && sentence[slotIndex].id === w.id) return null;
+                            return (
+                                <button
+                                    key={w.id}
+                                    onClick={() => addToSentence(w, slotIndex)}
+                                    className={`p-2.5 rounded-xl border border-slate-200 shadow-sm text-left font-bold text-xs md:text-sm transition-all hover:translate-x-1 hover:shadow ${bgClass}`}
+                                >
+                                    {w.text} <span className="float-right text-slate-400 font-extrabold">+</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+
+            const renderSlot = (word, index, placeholder, typeClass) => (
+                <div 
+                    onClick={() => word ? removeFromSentence(index) : null}
+                    className={`flex-1 min-h-[90px] p-4 rounded-2xl border-3 border-dashed flex items-center justify-center text-center transition-all ${
+                        word 
+                        ? `${typeClass} border-transparent cursor-pointer shadow-md hover:scale-[1.02] bounce-in font-extrabold text-sm md:text-base` 
+                        : 'border-slate-200 text-slate-400 hover:bg-slate-50 hover:border-slate-300'
+                    }`}
+                >
+                    {word ? (
+                        <div>
+                            <span>{word.text}</span>
+                            <span className="text-[10px] opacity-60 block mt-1 font-bold">(clique pour retirer)</span>
+                        </div>
+                    ) : (
+                        <span className="text-xs md:text-sm italic">{placeholder}</span>
+                    )}
+                </div>
+            );
+
+            return (
+                <div className="space-y-6 bounce-in max-w-4xl mx-auto">
+                    <div className="bg-white p-4 md:p-8 rounded-3xl shadow-xl border-4 border-ciel">
+                        <div className="text-center mb-6">
+                            <span className="text-4xl">🧩</span>
+                            <h2 className="text-xl md:text-2xl font-black text-sky-800 mb-1 mt-2">Le puzzle des phrases</h2>
+                            <p className="text-xs font-bold text-sky-600 mb-2 uppercase tracking-wider">Thème {Math.min(builtCount + 1, 10)} sur 10 : <span className="text-slate-800">{banks.theme}</span></p>
+                            <p className="text-xs md:text-sm text-gray-500 max-w-xl mx-auto">
+                                Sélectionne des blocs pour assembler des phrases. Amuse-toi à tester d'autres combinaisons rigolotes d'étiquettes avant de passer au prochain thème !
+                            </p>
+                        </div>
+
+                        {/* Zone d'assemblage */}
+                        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-6 flex flex-col md:flex-row gap-3 items-stretch">
+                            {renderSlot(sentence[0], 0, "1. Ajoute un Sujet (Qui?)", "bg-blue-100 text-blue-900 border-blue-200")}
+                            {renderSlot(sentence[1], 1, "2. Ajoute un Prédicat (Fait quoi?)", "bg-red-100 text-red-900 border-red-200")}
+                            {renderSlot(sentence[2], 2, "3. Ajoute un Complément (Détail)", "bg-green-100 text-green-900 border-green-200")}
+                        </div>
+
+                        {/* Contrôles */}
+                        <div className="flex flex-wrap justify-center gap-3 mb-6">
+                            {builtCount < 10 && (
+                                <>
+                                    <Button onClick={checkSentence} variant="primary" disabled={!sentence[0] || !sentence[1]} className="px-8">
+                                        Vérifier l'assemblage
+                                    </Button>
+                                    <Button onClick={() => {setSentence([null, null, null]); setFeedback(null);}} variant="outline">
+                                        Vider le plateau
+                                    </Button>
+                                </>
+                            )}
+                            {showNext && builtCount < 10 && (
+                                <Button onClick={handleNext} variant="secondary" className="px-8 border-2 border-amber-400">
+                                    Thème suivant ➡️
+                                </Button>
+                            )}
+                            {builtCount === 10 && (
+                                <Button onClick={() => {setBuiltCount(0); setSentence([null, null, null]); setFeedback(null); setShowNext(false);}} variant="primary" className="px-8">
+                                    🔄 Rejouer l'activité
+                                </Button>
+                            )}
+                        </div>
+
+                        {/* Feedback de validation */}
+                        {feedback && (
+                            <div className={`p-4 mb-6 rounded-2xl text-sm md:text-base font-bold flex items-center justify-center gap-2 border-2 ${
+                                feedback.type === 'success' ? 'bg-green-50 text-green-800 border-green-200' :
+                                feedback.type === 'error' ? 'bg-red-50 text-red-800 border-red-200 shake' :
+                                'bg-yellow-50 text-yellow-800 border-yellow-200'
+                            }`}>
+                                <span>{feedback.type === 'success' ? '🥳' : feedback.type === 'error' ? '❌' : '💡'}</span>
+                                {feedback.msg}
+                            </div>
+                        )}
+
+                        {/* Banques de mots */}
+                        {builtCount < 10 && (
+                            <div className="grid md:grid-cols-3 gap-4">
+                                {renderBank(banks.sujets, 0, "border-blue-200", "bg-blue-50/50 hover:bg-blue-50", "Sujets", "🦉")}
+                                {renderBank(banks.predicats, 1, "border-red-200", "bg-red-50/50 hover:bg-red-50", "Prédicats", "🏃‍♂️")}
+                                {renderBank(banks.complements, 2, "border-green-200", "bg-green-50/50 hover:bg-green-50", "Compléments", "📍")}
+                            </div>
+                        )}
+
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState(1);
+            const [score, setScore] = useState(0);
+            const [scoreAnim, setScoreAnim] = useState(false);
+
+            useEffect(() => {
+                if (score > 0) {
+                    setScoreAnim(true);
+                    const timer = setTimeout(() => setScoreAnim(false), 500);
+                    return () => clearTimeout(timer);
+                }
+            }, [score]);
+
+            const updateScore = (points) => {
+                setScore(prev => prev + points);
+            };
+
+            const TabButton = ({ tabNum, title, icon }) => {
+                const isActive = activeTab === tabNum;
+                return (
+                    <button
+                        onClick={() => setActiveTab(tabNum)}
+                        className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-3 px-1 text-xs sm:text-base font-extrabold border-b-4 transition-all duration-300 ${
+                            isActive 
+                            ? 'border-foret text-foret bg-white rounded-t-2xl shadow-sm' 
+                            : 'border-transparent text-gray-500 hover:bg-white/40 hover:text-gray-700 rounded-t-2xl'
+                        }`}
+                        aria-selected={isActive}
+                        role="tab"
+                    >
+                        <span className="text-xl">{icon}</span>
+                        <span>{title}</span>
+                    </button>
+                );
+            };
+
+            return (
+                <div className="min-h-screen p-3 md:p-6 max-w-5xl mx-auto flex flex-col justify-between">
+                    <div>
+                        {/* En-tête de l'aventure */}
+                        <header className="flex flex-col sm:flex-row items-center justify-between bg-white p-4 rounded-3xl shadow-md mb-6 border-4 border-foret relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-2 opacity-10 text-5xl pointer-events-none">🌿</div>
+                            
+                            <div className="flex items-center gap-3 z-10">
+                                <div className="bg-soleil w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-inner border-2 border-white">
+                                    🦊
+                                </div>
+                                <div>
+                                    <h1 className="text-lg md:text-2xl font-black text-foret uppercase tracking-wide">
+                                        Des phrases qui racontent
+                                    </h1>
+                                    <p className="text-xs font-bold text-gray-500">Aventure grammaticale — 4e année</p>
+                                </div>
+                            </div>
+
+                            <div className="mt-3 sm:mt-0 bg-slate-50 px-4 py-2 rounded-2xl border-2 border-slate-100 flex items-center gap-2 z-10 shadow-inner">
+                                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Score :</span>
+                                <span className={`text-2xl font-black text-feuille transition-all duration-300 ${scoreAnim ? 'scale-125 text-soleil' : ''}`}>
+                                    {score}
+                                </span>
+                                <span className="text-lg">⭐</span>
+                            </div>
+                        </header>
+
+                        {/* Navigation des onglets */}
+                        <nav className="flex bg-slate-200/50 rounded-t-3xl pt-1.5 px-1.5 gap-1" role="tablist">
+                            <TabButton tabNum={1} title="Découverte" icon="📖" />
+                            <TabButton tabNum={2} title="Au tableau !" icon="✍️" />
+                            <TabButton tabNum={3} title="Constructeur" icon="🧩" />
+                        </nav>
+
+                        {/* Contenu principal */}
+                        <main className="bg-slate-50/50 rounded-b-3xl p-2 md:p-4 shadow-sm border border-slate-100">
+                            {activeTab === 1 && <Tab1Theory />}
+                            {activeTab === 2 && <Tab2GuidedPractice updateScore={updateScore} />}
+                            {activeTab === 3 && <Tab3BuildSentence updateScore={updateScore} />}
+                        </main>
+                    </div>
+
+                    <footer className="text-center text-[10px] font-bold text-slate-400 mt-8">
+                        Conçu dans le respect du PFEQ • Activité enrichie autonome
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
